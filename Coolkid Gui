@@ -1,0 +1,1262 @@
+-- c00lgui Reborn Re:7 by v3rx - Ultimate Edition
+-- Platziere dieses Script in StarterGui als LocalScript
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Variables
+local currentPage = 1
+local flyEnabled = false
+local noclipEnabled = false
+local infiniteJumpEnabled = false
+local espEnabled = false
+local autoFarmEnabled = false
+local flySpeed = 50
+local walkSpeed = 100
+local jumpPower = 150
+local connections = {}
+local savedJobId = ""
+local savedMusicId = ""
+
+-- ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "c00lguiReborn"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.DisplayOrder = 999999
+screenGui.Parent = playerGui
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 540, 0, 340)
+mainFrame.Position = UDim2.new(0.5, -270, 0.5, -170)
+mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = true
+mainFrame.ClipsDescendants = false
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 15)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(255, 60, 60)
+mainStroke.Thickness = 3
+mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+mainStroke.Parent = mainFrame
+
+-- Shadow Effect
+local shadow = Instance.new("ImageLabel")
+shadow.Name = "Shadow"
+shadow.BackgroundTransparency = 1
+shadow.Position = UDim2.new(0, -15, 0, -15)
+shadow.Size = UDim2.new(1, 30, 1, 30)
+shadow.ZIndex = 0
+shadow.Image = "rbxassetid://6014261993"
+shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+shadow.ImageTransparency = 0.5
+shadow.ScaleType = Enum.ScaleType.Slice
+shadow.SliceCenter = Rect.new(49, 49, 450, 450)
+shadow.Parent = mainFrame
+
+-- Gradient Background
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 15, 28)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 18))
+}
+gradient.Rotation = 135
+gradient.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 40)
+titleBar.BackgroundColor3 = Color3.fromRGB(18, 18, 25)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 15)
+titleCorner.Parent = titleBar
+
+local titleStroke = Instance.new("UIStroke")
+titleStroke.Color = Color3.fromRGB(255, 60, 60)
+titleStroke.Thickness = 2
+titleStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+titleStroke.Parent = titleBar
+
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(25, 20, 35)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 18, 25))
+}
+titleGradient.Rotation = 90
+titleGradient.Parent = titleBar
+
+-- Title Text with Icon
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(0.5, -15, 1, 0)
+titleText.Position = UDim2.new(0, 15, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Text = "⚡ c00lgui Reborn Re:7 by v3rx"
+titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleText.TextSize = 14
+titleText.Font = Enum.Font.GothamBold
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Parent = titleBar
+
+-- Animated Title Color
+spawn(function()
+    while wait(0.05) do
+        if titleText then
+            titleText.TextColor3 = Color3.fromHSV(tick() % 5 / 5, 0.8, 1)
+        end
+    end
+end)
+
+-- Settings Text
+local settingsText = Instance.new("TextLabel")
+settingsText.Size = UDim2.new(0.25, 0, 1, 0)
+settingsText.Position = UDim2.new(0.75, 0, 0, 0)
+settingsText.BackgroundTransparency = 1
+settingsText.Text = "⚙️ Settings"
+settingsText.TextColor3 = Color3.fromRGB(255, 255, 255)
+settingsText.TextSize = 13
+settingsText.Font = Enum.Font.GothamBold
+settingsText.TextXAlignment = Enum.TextXAlignment.Center
+settingsText.Parent = titleBar
+
+-- Navigation Frame
+local navFrame = Instance.new("Frame")
+navFrame.Size = UDim2.new(1, -20, 0, 35)
+navFrame.Position = UDim2.new(0, 10, 0, 50)
+navFrame.BackgroundTransparency = 1
+navFrame.Parent = mainFrame
+
+-- Page Indicator
+local pageIndicator = Instance.new("TextLabel")
+pageIndicator.Size = UDim2.new(0, 100, 1, 0)
+pageIndicator.Position = UDim2.new(0.5, -50, 0, 0)
+pageIndicator.BackgroundColor3 = Color3.fromRGB(18, 18, 25)
+pageIndicator.Text = "Page 1/4"
+pageIndicator.TextColor3 = Color3.fromRGB(255, 255, 255)
+pageIndicator.TextSize = 14
+pageIndicator.Font = Enum.Font.GothamBold
+pageIndicator.BorderSizePixel = 0
+pageIndicator.Parent = navFrame
+
+local pageCorner = Instance.new("UICorner")
+pageCorner.CornerRadius = UDim.new(0, 8)
+pageCorner.Parent = pageIndicator
+
+local pageStroke = Instance.new("UIStroke")
+pageStroke.Color = Color3.fromRGB(255, 60, 60)
+pageStroke.Thickness = 2
+pageStroke.Parent = pageIndicator
+
+-- Nav Button Function
+local function createNavButton(text, position)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 65, 1, 0)
+    btn.Position = position
+    btn.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 18
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.AutoButtonColor = false
+    btn.Parent = navFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btn
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 60, 60)
+    stroke.Thickness = 2
+    stroke.Parent = btn
+    
+    local btnGradient = Instance.new("UIGradient")
+    btnGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 28)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 25, 38))
+    }
+    btnGradient.Rotation = 90
+    btnGradient.Parent = btn
+    
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+            Size = UDim2.new(0, 70, 1, 5)
+        }):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {
+            Thickness = 3
+        }):Play()
+    end)
+    
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20, 20, 28),
+            Size = UDim2.new(0, 65, 1, 0)
+        }):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.2), {
+            Thickness = 2
+        }):Play()
+    end)
+    
+    return btn
+end
+
+local prevBtn1 = createNavButton("◄", UDim2.new(0, 0, 0, 0))
+local nextBtn1 = createNavButton("►", UDim2.new(0, 75, 0, 0))
+local prevBtn2 = createNavButton("◄", UDim2.new(1, -140, 0, 0))
+local nextBtn2 = createNavButton("►", UDim2.new(1, -65, 0, 0))
+
+-- Content Frame
+local contentFrame = Instance.new("Frame")
+contentFrame.Size = UDim2.new(1, -20, 1, -140)
+contentFrame.Position = UDim2.new(0, 10, 0, 95)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = mainFrame
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 130, 0, 35)
+closeBtn.Position = UDim2.new(0.5, -65, 1, -45)
+closeBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+closeBtn.Text = "✕ Close"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.AutoButtonColor = false
+closeBtn.Parent = mainFrame
+
+local closeBtnCorner = Instance.new("UICorner")
+closeBtnCorner.CornerRadius = UDim.new(0, 8)
+closeBtnCorner.Parent = closeBtn
+
+local closeBtnStroke = Instance.new("UIStroke")
+closeBtnStroke.Color = Color3.fromRGB(255, 60, 60)
+closeBtnStroke.Thickness = 2
+closeBtnStroke.Parent = closeBtn
+
+local closeBtnGradient = Instance.new("UIGradient")
+closeBtnGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 28)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 25, 38))
+}
+closeBtnGradient.Rotation = 90
+closeBtnGradient.Parent = closeBtn
+
+-- Button/TextBox Creation
+local function createButton(text, row, col, page, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 125, 0, 45)
+    btn.Position = UDim2.new(0, (col - 1) * 130, 0, (row - 1) * 50)
+    btn.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 11
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.Visible = false
+    btn.TextWrapped = true
+    btn.AutoButtonColor = false
+    btn.Parent = contentFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btn
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 60, 60)
+    stroke.Thickness = 2
+    stroke.Parent = btn
+    
+    local btnGradient = Instance.new("UIGradient")
+    btnGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 28)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 25, 38))
+    }
+    btnGradient.Rotation = 90
+    btnGradient.Parent = btn
+    
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+            Size = UDim2.new(0, 130, 0, 48)
+        }):Play()
+    end)
+    
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(20, 20, 28),
+            Size = UDim2.new(0, 125, 0, 45)
+        }):Play()
+    end)
+    
+    if callback then
+        btn.MouseButton1Click:Connect(callback)
+    end
+    
+    return btn, page
+end
+
+local function createTextBox(placeholder, row, col, page, defaultText)
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(0, 125, 0, 45)
+    box.Position = UDim2.new(0, (col - 1) * 130, 0, (row - 1) * 50)
+    box.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    box.PlaceholderText = placeholder
+    box.Text = defaultText or ""
+    box.TextColor3 = Color3.fromRGB(255, 255, 255)
+    box.PlaceholderColor3 = Color3.fromRGB(150, 150, 150)
+    box.TextSize = 11
+    box.Font = Enum.Font.GothamBold
+    box.BorderSizePixel = 0
+    box.Visible = false
+    box.ClearTextOnFocus = false
+    box.Parent = contentFrame
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = box
+    
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 60, 60)
+    stroke.Thickness = 2
+    stroke.Parent = box
+    
+    local boxGradient = Instance.new("UIGradient")
+    boxGradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 28)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 25, 38))
+    }
+    boxGradient.Rotation = 90
+    boxGradient.Parent = box
+    
+    return box, page
+end
+
+-- Page Items Storage
+local pages = {{}, {}, {}, {}}
+
+-- Notification System
+local function notify(title, message)
+    local notif = Instance.new("Frame")
+    notif.Size = UDim2.new(0, 300, 0, 70)
+    notif.Position = UDim2.new(1, -310, 0, 10)
+    notif.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+    notif.BorderSizePixel = 0
+    notif.Parent = screenGui
+    
+    local notifCorner = Instance.new("UICorner")
+    notifCorner.CornerRadius = UDim.new(0, 10)
+    notifCorner.Parent = notif
+    
+    local notifStroke = Instance.new("UIStroke")
+    notifStroke.Color = Color3.fromRGB(255, 60, 60)
+    notifStroke.Thickness = 2
+    notifStroke.Parent = notif
+    
+    local notifTitle = Instance.new("TextLabel")
+    notifTitle.Size = UDim2.new(1, -20, 0, 25)
+    notifTitle.Position = UDim2.new(0, 10, 0, 5)
+    notifTitle.BackgroundTransparency = 1
+    notifTitle.Text = title
+    notifTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    notifTitle.TextSize = 14
+    notifTitle.Font = Enum.Font.GothamBold
+    notifTitle.TextXAlignment = Enum.TextXAlignment.Left
+    notifTitle.Parent = notif
+    
+    local notifMsg = Instance.new("TextLabel")
+    notifMsg.Size = UDim2.new(1, -20, 0, 35)
+    notifMsg.Position = UDim2.new(0, 10, 0, 30)
+    notifMsg.BackgroundTransparency = 1
+    notifMsg.Text = message
+    notifMsg.TextColor3 = Color3.fromRGB(200, 200, 200)
+    notifMsg.TextSize = 12
+    notifMsg.Font = Enum.Font.Gotham
+    notifMsg.TextXAlignment = Enum.TextXAlignment.Left
+    notifMsg.TextWrapped = true
+    notifMsg.Parent = notif
+    
+    TweenService:Create(notif, TweenInfo.new(0.3, Enum.EasingStyle.Back), {
+        Position = UDim2.new(1, -310, 0, 10)
+    }):Play()
+    
+    wait(3)
+    TweenService:Create(notif, TweenInfo.new(0.3), {
+        Position = UDim2.new(1, 0, 0, 10)
+    }):Play()
+    wait(0.3)
+    notif:Destroy()
+end
+
+-- PAGE 1: Server & Admin Tools
+local btn, p = createButton("🔥 Server Destruction", 1, 1, 1, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Name ~= "Baseplate" and not obj:IsDescendantOf(player.Character) then
+            pcall(function() obj:Destroy() end)
+        end
+    end
+    notify("Server Destruction", "Destroyed all parts!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("👑 Admin Commands", 1, 2, 1, function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+    notify("Admin", "Infinite Yield loaded!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌌 Skybox/Decal ID", 1, 3, 1, function()
+    local sky = Instance.new("Sky", Lighting)
+    sky.SkyboxBk = "rbxassetid://12064107"
+    sky.SkyboxDn = "rbxassetid://12064152"
+    sky.SkyboxFt = "rbxassetid://12064121"
+    sky.SkyboxLf = "rbxassetid://12063984"
+    sky.SkyboxRt = "rbxassetid://12064115"
+    sky.SkyboxUp = "rbxassetid://12064159"
+    notify("Skybox", "Custom skybox applied!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📋 Copy Place ID", 1, 4, 1, function()
+    setclipboard(tostring(game.PlaceId))
+    notify("Place ID", "Copied: " .. game.PlaceId)
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌊 Flood Workspace", 2, 1, 1, function()
+    local part = Instance.new("Part", workspace)
+    part.Size = Vector3.new(2048, 1, 2048)
+    part.Position = Vector3.new(0, workspace.FallenPartsDestroyHeight + 5, 0)
+    part.Anchored = true
+    part.BrickColor = BrickColor.new("Bright blue")
+    part.Material = Enum.Material.Water
+    part.Transparency = 0.3
+    notify("Flood", "Workspace flooded!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🗑️ Clear Terrain", 2, 2, 1, function()
+    workspace.Terrain:Clear()
+    notify("Terrain", "Terrain cleared!")
+end)
+table.insert(pages[p], btn)
+
+local jobIdBox, p = createTextBox("Enter Job ID", 2, 3, 1)
+table.insert(pages[p], jobIdBox)
+
+btn, p = createButton("🎯 Teleport to Job", 2, 4, 1, function()
+    local jobId = jobIdBox.Text
+    if jobId ~= "" then
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, player)
+    else
+        notify("Error", "Please enter a Job ID!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔧 Unanchor All", 3, 1, 1, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj:IsDescendantOf(player.Character) then
+            pcall(function() obj.Anchored = false end)
+        end
+    end
+    notify("Unanchor", "All parts unanchored!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("💀 Kill All Players", 3, 2, 1, function()
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            pcall(function()
+                plr.Character:BreakJoints()
+            end)
+        end
+    end
+    notify("Kill All", "Attempted to kill all players!")
+end)
+table.insert(pages[p], btn)
+
+local musicIdBox, p = createTextBox("Music ID", 3, 3, 1)
+table.insert(pages[p], musicIdBox)
+
+btn, p = createButton("🎵 Play Music", 3, 4, 1, function()
+    local musicId = musicIdBox.Text
+    if musicId ~= "" then
+        local sound = Instance.new("Sound", workspace)
+        sound.SoundId = "rbxassetid://" .. musicId
+        sound.Volume = 0.5
+        sound.Looped = true
+        sound:Play()
+        notify("Music", "Playing music ID: " .. musicId)
+    else
+        notify("Error", "Please enter a Music ID!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌟 FE Script Hub", 4, 1, 1, function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/spongebob2011/Scripts/refs/heads/main/FE%20Script%20Hub"))()
+    notify("Scripts", "FE Script Hub loaded!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📡 Copy Job ID", 4, 2, 1, function()
+    setclipboard(game.JobId)
+    notify("Job ID", "Copied: " .. game.JobId)
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🗺️ Log Bases", 4, 3, 1, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Name:lower():find("base") then
+            print(obj:GetFullName())
+        end
+    end
+    notify("Bases", "Logged all bases to console!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("⚡ Remove Limits", 4, 4, 1, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Script") or obj:IsA("LocalScript") then
+            pcall(function() obj.Disabled = true end)
+        end
+    end
+    notify("Limits", "Attempted to remove limits!")
+end)
+table.insert(pages[p], btn)
+
+-- PAGE 2: Player & Movement
+btn, p = createButton("🏃 Speed Boost", 1, 1, 2, function()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.WalkSpeed = walkSpeed
+            notify("Speed", "WalkSpeed set to: " .. walkSpeed)
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("👻 Invisibility", 1, 2, 2, function()
+    local character = player.Character
+    if character then
+        for _, part in pairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.Transparency = 1
+                if part:FindFirstChild("face") then
+                    part.face.Transparency = 1
+                end
+            elseif part:IsA("Decal") then
+                part.Transparency = 1
+            end
+        end
+        notify("Invisibility", "Character is now invisible!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🚫 NoClip Toggle", 1, 3, 2, function()
+    noclipEnabled = not noclipEnabled
+    
+    if noclipEnabled then
+        connections.noclip = RunService.Stepped:Connect(function()
+            if not noclipEnabled then return end
+            local character = player.Character
+            if character then
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+        notify("NoClip", "NoClip enabled!")
+    else
+        if connections.noclip then
+            connections.noclip:Disconnect()
+        end
+        notify("NoClip", "NoClip disabled!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("✈️ Fly Toggle", 1, 4, 2, function()
+    flyEnabled = not flyEnabled
+    local character = player.Character
+    if not character then return end
+    
+    local torso = character:FindFirstChild("HumanoidRootPart")
+    if not torso then return end
+    
+    if flyEnabled then
+        local bg = Instance.new("BodyGyro", torso)
+        bg.P = 9e4
+        bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bg.cframe = torso.CFrame
+        
+        local bv = Instance.new("BodyVelocity", torso)
+        bv.velocity = Vector3.new(0, 0, 0)
+        bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+        
+        connections.fly = RunService.Heartbeat:Connect(function()
+            if not flyEnabled then return end
+            local cam = workspace.CurrentCamera
+            local direction = Vector3.new(0, 0, 0)
+            
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then direction = direction + cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then direction = direction - cam.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then direction = direction - cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then direction = direction + cam.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then direction = direction + Vector3.new(0, 1, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then direction = direction - Vector3.new(0, 1, 0) end
+            
+            bv.velocity = direction * flySpeed
+            bg.cframe = cam.CFrame
+        end)
+        notify("Fly", "Fly enabled! (WASD + Space/Shift)")
+    else
+        if connections.fly then connections.fly:Disconnect() end
+        for _, v in pairs(torso:GetChildren()) do
+            if v:IsA("BodyGyro") or v:IsA("BodyVelocity") then v:Destroy() end
+        end
+        notify("Fly", "Fly disabled!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("👁️ ESP Toggle", 2, 1, 2, function()
+    espEnabled = not espEnabled
+    
+    local function addESP(char)
+        if not char then return end
+        if char:FindFirstChild("ESP") then return end
+        local highlight = Instance.new("Highlight")
+        highlight.Name = "ESP"
+        highlight.FillColor = Color3.fromRGB(255, 0, 0)
+        highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+        highlight.FillTransparency = 0.5
+        highlight.Parent = char
+    end
+    
+    local function removeESP(char)
+        if not char then return end
+        local esp = char:FindFirstChild("ESP")
+        if esp then esp:Destroy() end
+    end
+    
+    if espEnabled then
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr ~= player and plr.Character then
+                addESP(plr.Character)
+            end
+        end
+        connections.esp = Players.PlayerAdded:Connect(function(plr)
+            plr.CharacterAdded:Connect(function(char)
+                if espEnabled then wait(0.5) addESP(char) end
+            end)
+        end)
+        notify("ESP", "ESP enabled!")
+    else
+        if connections.esp then connections.esp:Disconnect() end
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.Character then removeESP(plr.Character) end
+        end
+        notify("ESP", "ESP disabled!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("💡 Fullbright", 2, 2, 2, function()
+    Lighting.Brightness = 2
+    Lighting.ClockTime = 14
+    Lighting.FogEnd = 100000
+    Lighting.GlobalShadows = false
+    Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+    notify("Fullbright", "Fullbright enabled!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("⬆️ Jump Power", 2, 3, 2, function()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.JumpPower = jumpPower
+            notify("Jump", "JumpPower set to: " .. jumpPower)
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("♾️ Infinite Jump", 2, 4, 2, function()
+    infiniteJumpEnabled = not infiniteJumpEnabled
+    notify("Infinite Jump", infiniteJumpEnabled and "Enabled!" or "Disabled!")
+end)
+table.insert(pages[p], btn)
+
+UserInputService.JumpRequest:Connect(function()
+    if infiniteJumpEnabled then
+        local character = player.Character
+        if character then
+            local humanoid = character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end
+    end
+end)
+
+btn, p = createButton("🛡️ God Mode", 3, 1, 2, function()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.MaxHealth = math.huge
+            humanoid.Health = math.huge
+            notify("God Mode", "God Mode enabled!")
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔄 Reset Character", 3, 2, 2, function()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.Health = 0
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌈 Rainbow Character", 3, 3, 2, function()
+    spawn(function()
+        while wait(0.05) do
+            local character = player.Character
+            if character then
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.Color = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+                        part.Material = Enum.Material.Neon
+                    end
+                end
+            end
+        end
+    end)
+    notify("Rainbow", "Rainbow character activated!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("⏰ Anti-AFK", 3, 4, 2, function()
+    local VirtualUser = game:GetService("VirtualUser")
+    connections.antiafk = player.Idled:Connect(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+    notify("Anti-AFK", "Anti-AFK enabled!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎯 Click TP", 4, 1, 2, function()
+    local mouse = player:GetMouse()
+    local tool = Instance.new("Tool")
+    tool.RequiresHandle = false
+    tool.Name = "Click TP"
+    tool.Activated:Connect(function()
+        local character = player.Character
+        if character and character:FindFirstChild("HumanoidRootPart") then
+            character.HumanoidRootPart.CFrame = CFrame.new(mouse.Hit.Position)
+        end
+    end)
+    tool.Parent = player.Backpack
+    notify("Click TP", "Click TP tool added to backpack!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔥 Remove Accessories", 4, 2, 2, function()
+    local character = player.Character
+    if character then
+        for _, obj in pairs(character:GetDescendants()) do
+            if obj:IsA("Accessory") or obj:IsA("Hat") then
+                obj:Destroy()
+            end
+        end
+        notify("Accessories", "All accessories removed!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("💪 Sit/Stand Toggle", 4, 3, 2, function()
+    local character = player.Character
+    if character then
+        local humanoid = character:FindFirstChild("Humanoid")
+        if humanoid then
+            humanoid.Sit = not humanoid.Sit
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎭 Change Face", 4, 4, 2, function()
+    local character = player.Character
+    if character and character:FindFirstChild("Head") then
+        local face = character.Head:FindFirstChildOfClass("Decal")
+        if face then
+            face.Texture = "rbxasset://textures/face.png"
+            notify("Face", "Face changed!")
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+-- PAGE 3: World & Teleport
+btn, p = createButton("🌫️ Remove Fog", 1, 1, 3, function()
+    Lighting.FogEnd = 100000
+    Lighting.FogStart = 0
+    notify("Fog", "Fog removed!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("☀️ Day Time", 1, 2, 3, function()
+    Lighting.ClockTime = 14
+    Lighting.Brightness = 2
+    notify("Time", "Set to daytime!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌙 Night Time", 1, 3, 3, function()
+    Lighting.ClockTime = 0
+    Lighting.Brightness = 0
+    notify("Time", "Set to nighttime!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔄 Rejoin Server", 1, 4, 3, function()
+    TeleportService:Teleport(game.PlaceId, player)
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎲 Server Hop", 2, 1, 3, function()
+    local success, servers = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+    end)
+    
+    if success and servers and servers.data then
+        for _, server in pairs(servers.data) do
+            if server.id ~= game.JobId and server.playing < server.maxPlayers then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, server.id, player)
+                break
+            end
+        end
+    else
+        notify("Error", "Failed to find servers!")
+    end
+end)
+table.insert(pages[p], btn)
+
+local userIdBox, p = createTextBox("User ID", 2, 2, 3)
+table.insert(pages[p], userIdBox)
+
+btn, p = createButton("👤 TP to Player", 2, 3, 3, function()
+    local userId = tonumber(userIdBox.Text)
+    if userId then
+        for _, plr in pairs(Players:GetPlayers()) do
+            if plr.UserId == userId and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                    player.Character.HumanoidRootPart.CFrame = plr.Character.HumanoidRootPart.CFrame
+                    notify("Teleport", "Teleported to " .. plr.Name)
+                    return
+                end
+            end
+        end
+        notify("Error", "Player not found!")
+    else
+        notify("Error", "Invalid User ID!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📋 Copy Job ID", 2, 4, 3, function()
+    setclipboard(game.JobId)
+    notify("Job ID", "Copied: " .. game.JobId)
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🏠 TP to Spawn", 3, 1, 3, function()
+    local character = player.Character
+    if character and character:FindFirstChild("HumanoidRootPart") then
+        local spawn = workspace:FindFirstChild("SpawnLocation") or workspace:FindFirstChildOfClass("SpawnLocation")
+        if spawn then
+            character.HumanoidRootPart.CFrame = spawn.CFrame + Vector3.new(0, 5, 0)
+            notify("Teleport", "Teleported to spawn!")
+        else
+            notify("Error", "No spawn found!")
+        end
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎨 Change Ambient", 3, 2, 3, function()
+    Lighting.Ambient = Color3.fromRGB(255, 100, 100)
+    Lighting.OutdoorAmbient = Color3.fromRGB(100, 100, 255)
+    notify("Ambient", "Ambient lighting changed!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("⚡ Remove Kill Bricks", 3, 3, 3, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Part") and obj.Name:lower():find("kill") then
+            obj:Destroy()
+        end
+    end
+    notify("Kill Bricks", "Removed kill bricks!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌟 Rainbow Sky", 3, 4, 3, function()
+    spawn(function()
+        while wait(0.1) do
+            Lighting.Ambient = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+            Lighting.OutdoorAmbient = Color3.fromHSV((tick() + 2.5) % 5 / 5, 1, 1)
+        end
+    end)
+    notify("Rainbow Sky", "Rainbow sky activated!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔊 Remove Sounds", 4, 1, 3, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Sound") then
+            obj:Stop()
+            obj:Destroy()
+        end
+    end
+    notify("Sounds", "All sounds removed!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📊 Show Stats", 4, 2, 3, function()
+    local stats = player:FindFirstChild("leaderstats")
+    if stats then
+        for _, stat in pairs(stats:GetChildren()) do
+            print(stat.Name .. ": " .. tostring(stat.Value))
+        end
+        notify("Stats", "Stats printed to console!")
+    else
+        notify("Stats", "No stats found!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎮 Free Cam", 4, 3, 3, function()
+    workspace.CurrentCamera.CameraType = Enum.CameraType.Fixed
+    notify("Camera", "Free cam enabled!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔓 Reset Camera", 4, 4, 3, function()
+    workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+    notify("Camera", "Camera reset!")
+end)
+table.insert(pages[p], btn)
+
+-- PAGE 4: Extra Features
+btn, p = createButton("🚀 Boost FPS", 1, 1, 4, function()
+    settings().Rendering.QualityLevel = 1
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+            obj.Enabled = false
+        end
+    end
+    notify("FPS", "FPS boost applied!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("⌨️ Keyboard Script", 1, 2, 4, function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/advxzivhsjjdhxhsidifvsh/mobkeyboard/main/main.txt"))()
+    notify("Keyboard", "Mobile keyboard loaded!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎯 Aimbot (Basic)", 1, 3, 4, function()
+    notify("Aimbot", "Feature coming soon!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("💣 Nuke Server", 1, 4, 4, function()
+    for i = 1, 100 do
+        local explosion = Instance.new("Explosion", workspace)
+        explosion.Position = Vector3.new(math.random(-500, 500), 50, math.random(-500, 500))
+        explosion.BlastRadius = 50
+        explosion.BlastPressure = 500000
+    end
+    notify("Nuke", "Server nuked!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎨 Trail Effect", 2, 1, 4, function()
+    local character = player.Character
+    if character and character:FindFirstChild("HumanoidRootPart") then
+        local trail = Instance.new("Trail")
+        local attach0 = Instance.new("Attachment", character.HumanoidRootPart)
+        local attach1 = Instance.new("Attachment", character.HumanoidRootPart)
+        attach1.Position = Vector3.new(0, -2, 0)
+        trail.Attachment0 = attach0
+        trail.Attachment1 = attach1
+        trail.Color = ColorSequence.new(Color3.fromRGB(255, 0, 0), Color3.fromRGB(0, 0, 255))
+        trail.Lifetime = 1
+        trail.Parent = character.HumanoidRootPart
+        notify("Trail", "Trail effect added!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔮 Shaders", 2, 2, 4, function()
+    local bloom = Instance.new("BloomEffect", Lighting)
+    bloom.Intensity = 1
+    bloom.Size = 24
+    bloom.Threshold = 0.5
+    
+    local blur = Instance.new("BlurEffect", Lighting)
+    blur.Size = 5
+    
+    local sunrays = Instance.new("SunRaysEffect", Lighting)
+    sunrays.Intensity = 0.5
+    sunrays.Spread = 1
+    
+    notify("Shaders", "Shaders applied!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎪 Spin Character", 2, 3, 4, function()
+    local character = player.Character
+    if character and character:FindFirstChild("HumanoidRootPart") then
+        spawn(function()
+            for i = 1, 360, 5 do
+                character.HumanoidRootPart.CFrame = character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(5), 0)
+                wait(0.01)
+            end
+        end)
+        notify("Spin", "Character spinning!")
+    end
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎁 Give Tools", 2, 4, 4, function()
+    notify("Tools", "Feature coming soon!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📱 Mobile Support", 3, 1, 4, function()
+    notify("Mobile", "This GUI is mobile compatible!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🔍 X-Ray Vision", 3, 2, 4, function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") then
+            obj.Transparency = 0.5
+        end
+    end
+    notify("X-Ray", "X-Ray vision enabled!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎬 Cinematic Mode", 3, 3, 4, function()
+    workspace.CurrentCamera.FieldOfView = 120
+    notify("Cinematic", "Cinematic mode enabled!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("❌ Destroy GUI", 3, 4, 4, function()
+    -- Cleanup all connections
+    for _, conn in pairs(connections) do
+        if conn and conn.Disconnect then
+            conn:Disconnect()
+        end
+    end
+    screenGui:Destroy()
+    notify("GUI", "GUI destroyed!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("📚 Script Library", 4, 1, 4, function()
+    notify("Library", "Feature coming soon!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🌐 Lag Server", 4, 2, 4, function()
+    for i = 1, 500 do
+        Instance.new("Part", workspace)
+    end
+    notify("Lag", "Lag script executed!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("🎉 Confetti", 4, 3, 4, function()
+    for i = 1, 50 do
+        local part = Instance.new("Part", workspace)
+        part.Size = Vector3.new(0.5, 0.5, 0.5)
+        part.Position = Vector3.new(math.random(-50, 50), 100, math.random(-50, 50))
+        part.BrickColor = BrickColor.Random()
+        part.Material = Enum.Material.Neon
+    end
+    notify("Confetti", "Confetti spawned!")
+end)
+table.insert(pages[p], btn)
+
+btn, p = createButton("ℹ️ About", 4, 4, 4, function()
+    notify("About", "c00lgui Reborn Re:7 by v3rx")
+end)
+table.insert(pages[p], btn)
+
+-- Page Update Function
+local function updatePage()
+    for i = 1, 4 do
+        for _, item in pairs(pages[i]) do
+            item.Visible = (i == currentPage)
+        end
+    end
+    pageIndicator.Text = "Page " .. currentPage .. "/4"
+end
+
+-- Navigation Functions
+local function nextPage()
+    if currentPage < 4 then
+        currentPage = currentPage + 1
+        updatePage()
+        TweenService:Create(contentFrame, TweenInfo.new(0.2), {Position = UDim2.new(0.05, 10, 0, 95)}):Play()
+        wait(0.1)
+        TweenService:Create(contentFrame, TweenInfo.new(0.2), {Position = UDim2.new(0, 10, 0, 95)}):Play()
+    end
+end
+
+local function prevPage()
+    if currentPage > 1 then
+        currentPage = currentPage - 1
+        updatePage()
+        TweenService:Create(contentFrame, TweenInfo.new(0.2), {Position = UDim2.new(-0.05, 10, 0, 95)}):Play()
+        wait(0.1)
+        TweenService:Create(contentFrame, TweenInfo.new(0.2), {Position = UDim2.new(0, 10, 0, 95)}):Play()
+    end
+end
+
+-- Connect Navigation Buttons
+prevBtn1.MouseButton1Click:Connect(prevPage)
+nextBtn1.MouseButton1Click:Connect(nextPage)
+prevBtn2.MouseButton1Click:Connect(prevPage)
+nextBtn2.MouseButton1Click:Connect(nextPage)
+
+-- Close Button
+closeBtn.MouseButton1Click:Connect(function()
+    TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 0, 0)
+    }):Play()
+    wait(0.3)
+    mainFrame.Visible = false
+end)
+
+closeBtn.MouseEnter:Connect(function()
+    TweenService:Create(closeBtn, TweenInfo.new(0.2), {
+        BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+        Size = UDim2.new(0, 135, 0, 38)
+    }):Play()
+end)
+
+closeBtn.MouseLeave:Connect(function()
+    TweenService:Create(closeBtn, TweenInfo.new(0.2), {
+        BackgroundColor3 = Color3.fromRGB(20, 20, 28),
+        Size = UDim2.new(0, 130, 0, 35)
+    }):Play()
+end)
+
+-- Draggable GUI
+local dragging = false
+local dragInput, mousePos, framePos
+
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        mousePos = input.Position
+        framePos = mainFrame.Position
+        
+        TweenService:Create(mainFrame, TweenInfo.new(0.1), {
+            Size = UDim2.new(0, 535, 0, 335)
+        }):Play()
+    end
+end)
+
+titleBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+        
+        TweenService:Create(mainFrame, TweenInfo.new(0.1), {
+            Size = UDim2.new(0, 540, 0, 340)
+        }):Play()
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - mousePos
+        mainFrame.Position = UDim2.new(
+            framePos.X.Scale,
+            framePos.X.Offset + delta.X,
+            framePos.Y.Scale,
+            framePos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- Toggle Key (Right Control or Right Shift)
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.RightControl or input.KeyCode == Enum.KeyCode.RightShift then
+        if mainFrame.Visible then
+            TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+                Size = UDim2.new(0, 0, 0, 0)
+            }):Play()
+            wait(0.3)
+            mainFrame.Visible = false
+        else
+            mainFrame.Size = UDim2.new(0, 0, 0, 0)
+            mainFrame.Visible = true
+            TweenService:Create(mainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.new(0, 540, 0, 340)
+            }):Play()
+        end
+    end
+end)
+
+-- Initialize
+updatePage()
+wait(1)
+notify("c00lgui Reborn", "GUI loaded! Press Right Ctrl/Shift to toggle")
+
+print("════════════════════════════════════")
+print("✅ c00lgui Reborn Re:7 by v3rx")
+print("🎮 Press Right Control or Right Shift to toggle")
+print("📄 Current page: " .. currentPage .. "/4")
+print("🔥 All features loaded successfully!")
+print("════════════════════════════════════")
